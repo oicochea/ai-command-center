@@ -1,0 +1,13 @@
+{
+  "name": "ai-command-center",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local dashboard for ChatGPT Plus (Codex), Claude Max and Grok subscription usage.",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node companion/server.js",
+    "install-claude-hook": "node scripts/install-claude-hook.js",
+    "uninstall-claude-hook": "node scripts/uninstall-claude-hook.js",
+    "test": "node tests/run-tests.js"
+  }
+}

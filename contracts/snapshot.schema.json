@@ -1,0 +1,569 @@
+{
+  "$id": "ai-command-center/snapshot/1.3",
+  "title": "AI Command Center snapshot",
+  "description": "The one payload the companion serves at GET /api/snapshot and the dashboard renders. Changing it requires bumping schemaVersion and updating CONTRACT.md, the companion and the dashboard together. It must never contain tokens, cookies, emails or raw provider responses.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "generatedAt",
+    "source",
+    "providers",
+    "routing",
+    "history"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "enum": [
+        "1.3"
+      ]
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "companion",
+        "simulated"
+      ]
+    },
+    "companion": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "uptimeSec",
+        "pollIntervalSec"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "uptimeSec": {
+          "type": "number"
+        },
+        "pollIntervalSec": {
+          "type": "number"
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/provider"
+      }
+    },
+    "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recommendations"
+      ],
+      "properties": {
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "workload",
+              "label",
+              "size",
+              "providerId",
+              "reason",
+              "basis",
+              "confidence",
+              "alternativeProviderId",
+              "alternativeReason",
+              "factors"
+            ],
+            "properties": {
+              "workload": {
+                "type": "string",
+                "description": "Id of a workload in shared/routing.js WORKLOADS, which holds its definition, examples, capabilities and effort."
+              },
+              "label": {
+                "type": "string"
+              },
+              "providerId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "chatgpt",
+                  "claude",
+                  "grok",
+                  null
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "basis": {
+                "$ref": "#/definitions/provenance"
+              },
+              "confidence": {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              "alternativeProviderId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "chatgpt",
+                  "claude",
+                  "grok",
+                  null
+                ]
+              },
+              "alternativeReason": {
+                "type": "string"
+              },
+              "factors": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "providerId",
+                    "suitability",
+                    "sessionLeft",
+                    "weeklyLeft",
+                    "expectedDraw",
+                    "allowance",
+                    "capacityScore",
+                    "opportunityScore",
+                    "extraCharges",
+                    "freshness",
+                    "toolStatus",
+                    "eligible",
+                    "score",
+                    "note"
+                  ],
+                  "properties": {
+                    "providerId": {
+                      "type": "string",
+                      "enum": [
+                        "chatgpt",
+                        "claude",
+                        "grok"
+                      ]
+                    },
+                    "suitability": {
+                      "type": "number"
+                    },
+                    "sessionLeft": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "weeklyLeft": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "freshness": {
+                      "$ref": "#/definitions/provenance"
+                    },
+                    "toolStatus": {
+                      "type": "string",
+                      "enum": [
+                        "detected",
+                        "not-detected",
+                        "unverified",
+                        "not-needed"
+                      ]
+                    },
+                    "eligible": {
+                      "type": "boolean"
+                    },
+                    "score": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": "string"
+                    },
+                    "allowance": {
+                      "type": "string",
+                      "enum": [
+                        "enough",
+                        "tight",
+                        "short",
+                        "unknown"
+                      ]
+                    },
+                    "expectedDraw": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "session",
+                        "weekly"
+                      ],
+                      "description": "Expected % of each of this provider's own windows one job uses (initial heuristic, configurable).",
+                      "properties": {
+                        "session": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "weekly": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      }
+                    },
+                    "capacityScore": {
+                      "type": "number",
+                      "description": "0-100: does the job fit comfortably in what is left, relative to this provider's own expected draw."
+                    },
+                    "opportunityScore": {
+                      "type": "number",
+                      "description": "0-100: 100 = using allowance now costs little (plenty left or the window refills soon)."
+                    },
+                    "extraCharges": {
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "possible",
+                        "likely",
+                        "unknown"
+                      ]
+                    }
+                  }
+                }
+              },
+              "size": {
+                "type": "string",
+                "enum": [
+                  "quick",
+                  "normal",
+                  "big"
+                ],
+                "description": "Job size the recommendation was computed for. The companion serves 'normal'; the dashboard recomputes for the size you pick with the same shared/routing.js."
+              }
+            }
+          }
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "windowDays",
+        "points"
+      ],
+      "properties": {
+        "windowDays": {
+          "type": "number"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "providerId",
+              "windowId",
+              "usedPercent",
+              "provenance"
+            ],
+            "properties": {
+              "t": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "providerId": {
+                "type": "string",
+                "enum": [
+                  "chatgpt",
+                  "claude",
+                  "grok"
+                ]
+              },
+              "windowId": {
+                "type": "string",
+                "enum": [
+                  "session",
+                  "weekly"
+                ]
+              },
+              "usedPercent": {
+                "type": "number"
+              },
+              "provenance": {
+                "$ref": "#/definitions/provenance"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "provenance": {
+      "type": "string",
+      "enum": [
+        "live",
+        "stale",
+        "manual",
+        "simulated",
+        "unavailable"
+      ]
+    },
+    "textMetric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "provenance",
+        "asOf"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/definitions/provenance"
+        },
+        "asOf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "usedPercent",
+        "resetsAt",
+        "windowMinutes",
+        "provenance",
+        "asOf"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "session",
+            "weekly"
+          ]
+        },
+        "label": {
+          "type": "string"
+        },
+        "usedPercent": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "resetsAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "windowMinutes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/definitions/provenance"
+        },
+        "asOf": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "plan",
+        "priceUsdMonthly",
+        "interface",
+        "connection",
+        "windows",
+        "credits",
+        "availability",
+        "unavailableMetrics"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "enum": [
+            "chatgpt",
+            "claude",
+            "grok"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "plan": {
+          "$ref": "#/definitions/textMetric"
+        },
+        "priceUsdMonthly": {
+          "type": "number"
+        },
+        "interface": {
+          "type": "string",
+          "enum": [
+            "codex-app-server",
+            "claude-code-statusline",
+            "manual"
+          ]
+        },
+        "connection": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "message",
+            "lastSuccessAt",
+            "lastAttemptAt"
+          ],
+          "properties": {
+            "state": {
+              "type": "string",
+              "enum": [
+                "live",
+                "stale",
+                "manual",
+                "simulated",
+                "unavailable",
+                "error"
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "lastSuccessAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            },
+            "lastAttemptAt": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/window"
+          }
+        },
+        "credits": {
+          "$ref": "#/definitions/textMetric"
+        },
+        "availability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "indicator",
+            "description",
+            "provenance",
+            "asOf"
+          ],
+          "properties": {
+            "indicator": {
+              "type": "string",
+              "enum": [
+                "operational",
+                "degraded",
+                "outage",
+                "unknown"
+              ]
+            },
+            "description": {
+              "type": "string"
+            },
+            "provenance": {
+              "$ref": "#/definitions/provenance"
+            },
+            "asOf": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date-time"
+            }
+          }
+        },
+        "unavailableMetrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "metric",
+              "reason"
+            ],
+            "properties": {
+              "metric": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
