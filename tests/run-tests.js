@@ -415,6 +415,22 @@ function request(method, p, { host = `127.0.0.1:${PORT}`, origin, body } = {}) {
     assert.ok(recs.every((r) => r.providerId !== 'weak'), 'quality 40 is below the fit floor');
   });
 
+  await test('Companion writes its own log file (for hidden autostart)', () => {
+    const logText = fs.readFileSync(path.join(TMP, 'companion.log'), 'utf8');
+    assert.match(logText, /Codex limits updated/);
+  });
+
+  await test('Claude card explains it is waiting for Claude Code before any data', () => {
+    const { readClaude } = require('../companion/adapters/claude');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acc-claude-'));
+    const out = execFileSync(process.execPath, ['-e', `process.env.ACC_DATA_DIR=${JSON.stringify(dir)};const {readClaude}=require(${JSON.stringify(path.join(ROOT, 'companion/adapters/claude'))});console.log(JSON.stringify(readClaude({providers:{claude:{plan:'Max'}},claudeStaleMinutes:15})))`], { encoding: 'utf8', env: { ...process.env, ACC_DATA_DIR: dir } });
+    const r = JSON.parse(out);
+    assert.match(r.windows[0].note, /Waiting for Claude Code/);
+    assert.match(r.connection.message, /install-claude-hook/);
+    fs.rmSync(dir, { recursive: true, force: true });
+    void readClaude;
+  });
+
   await test('Shared routing.js is served to the dashboard', async () => {
     const r = await request('GET', '/routing.js');
     assert.strictEqual(r.status, 200);

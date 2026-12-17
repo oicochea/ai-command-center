@@ -45,7 +45,19 @@ const state = {
   status: {}
 };
 
-const log = (...a) => console.log(new Date().toLocaleTimeString(), ...a);
+// Logs to the console and to data/companion.log (rotated at 1 MB to companion.log.1),
+// so the companion keeps a log even when it runs hidden at login.
+const { DATA_DIR } = require('./lib/util');
+const LOG_FILE = path.join(DATA_DIR, 'companion.log');
+function log(...a) {
+  const line = [new Date().toLocaleString(), ...a].join(' ');
+  console.log(line);
+  try {
+    ensureDataDir();
+    if (fs.existsSync(LOG_FILE) && fs.statSync(LOG_FILE).size > 1024 * 1024) fs.renameSync(LOG_FILE, LOG_FILE + '.1');
+    fs.appendFileSync(LOG_FILE, line + '\n');
+  } catch {}
+}
 
 async function pollCodex() {
   if (state.codex.running) return;
@@ -321,6 +333,14 @@ const server = http.createServer(async (req, res) => {
 function start() {
   ensureDataDir();
   history.prune(config.historyRetentionDays);
+  // Only one companion at a time: if the port is taken by a running companion, exit quietly.
+  server.on('error', (e) => {
+    if (e.code !== 'EADDRINUSE') { log('Server error:', e.message); process.exit(1); }
+    http.get({ host: '127.0.0.1', port: config.port, path: '/api/health', headers: { host: `127.0.0.1:${config.port}` }, timeout: 3000 }, (res) => {
+      log(res.statusCode === 200 ? `The companion is already running at http://127.0.0.1:${config.port}. Nothing to do.` : `Port ${config.port} is used by another program. Set "port" in config.json.`);
+      process.exit(res.statusCode === 200 ? 0 : 1);
+    }).on('error', () => { log(`Port ${config.port} is used by another program. Set "port" in config.json.`); process.exit(1); });
+  });
   // Always loopback, whatever config says: this service must never be reachable from the network.
   server.listen(config.port, '127.0.0.1', () => {
     log(`AI Command Center companion ${VERSION} running at http://127.0.0.1:${config.port}`);

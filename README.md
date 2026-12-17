@@ -18,6 +18,19 @@ Requires **Node.js 18 or newer**. There are no npm packages to install.
 3. Make sure Codex is signed in: run `codex` once in a terminal if you haven't.
 4. Enter Grok usage by hand on the dashboard (copy it from grok.com Settings > Usage).
 
+## Keep it running (autostart)
+
+Double-click **install-autostart** once. The companion then starts invisibly every time
+you log in to Windows (no window to keep open), and starts right away. It never runs
+twice: a second start just exits. Its log is `data\companion.log`.
+
+- **stop-companion**: stops it now (visible or hidden).
+- **uninstall-autostart**: stops it starting at login.
+- **start**: runs it in a visible window instead, or just opens the dashboard if it is
+  already running.
+
+The dashboard is always at http://127.0.0.1:4777 while the companion runs.
+
 ## Models and alerts
 
 Open **Models and alerts** on the dashboard to:
@@ -92,6 +105,6 @@ Before adding features, confirm real data flows on your PC:
 ```
 npm test
 ```
-Runs 43 end-to-end checks against a mock Codex and a sample Claude Code payload.
+Runs 45 end-to-end checks against a mock Codex and a sample Claude Code payload.
 
 See `CONTRACT.md` for the data contract and the rules that keep it in place.

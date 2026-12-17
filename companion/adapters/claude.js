@@ -14,7 +14,9 @@ function windowFrom(raw, id, label, minutes, capturedMs, stale, now) {
     return {
       id, label, usedPercent: null, resetsAt: null, windowMinutes: minutes,
       provenance: 'unavailable', asOf: null,
-      note: 'Not in the last status line payload (Claude Code drops a window after it resets).'
+      note: capturedMs
+        ? 'Not in the last status line payload (Claude Code drops a window after it resets).'
+        : 'Waiting for Claude Code: send one message in Claude Code to report this.'
     };
   }
   const resetsMs = toEpochMs(raw.resets_at);
@@ -46,7 +48,9 @@ function readClaude(config, now = Date.now()) {
       ...base,
       connection: {
         state: 'unavailable',
-        message: 'No data yet. Run "npm run install-claude-hook", then send one message in Claude Code.'
+        message: fs.existsSync(path.join(DATA_DIR, 'claude-hook-install.json'))
+          ? 'Hook installed. Waiting for Claude Code: open Claude Code (the terminal tool, not the desktop chat) and send one message.'
+          : 'Not connected. Double-click install-claude-hook, then send one message in Claude Code.'
       },
       windows: [
         windowFrom(null, 'session', '5-hour session', 300, null, true, now),
