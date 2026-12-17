@@ -53,7 +53,8 @@
     freshness: { live: 1, simulated: 1, stale: 0.6, manualUnder24h: 0.9, manualUnder72h: 0.7, manualOlder: 0.5 },
     allowExtraUsage: false,       // route jobs that would spill into paid credits or top-ups?
     extraUsagePenalty: 25,        // score removed when extra charges are likely (if allowed)
-    claudeExtraUsageEnabled: null // Claude extra usage on/off is not reported; null = unknown
+    claudeExtraUsageEnabled: null, // Claude extra usage on/off is not reported; null = unknown
+    providerFit: {}               // task fit for models you added (their routing quality), by id
   };
   let CFG = JSON.parse(JSON.stringify(DEFAULTS));
 
@@ -79,6 +80,11 @@
     claude: { agent: 'Claude Code', web: 'Claude web search and research', build: 'Artifacts', automate: 'Connectors, scheduled tasks and Claude Code hooks', chat: 'Claude', news: 'Claude web search' },
     grok: { agent: 'Grok Build', web: 'Grok web and live X search', build: 'Grok Build', automate: 'Grok tasks', chat: 'Grok', news: 'Grok with live X and web search' }
   };
+
+  // Tool names for a model you added: generic, since its features are not known here.
+  function toolsOf(p) {
+    return TOOLS[p.id] || { agent: `${p.name}'s coding tool`, web: `${p.name} search`, build: p.name, automate: p.name, chat: p.name, news: p.name };
+  }
 
   const WORKLOADS = [
     {
@@ -227,7 +233,7 @@
 
   function toolStatus(p, wl) {
     if (!wl.needsAgent) return 'not-needed';
-    if (p.id === 'grok') return 'unverified'; // this dashboard has no way to detect Grok Build
+    if (p.id !== 'chatgpt' && p.id !== 'claude') return 'unverified'; // only Codex and Claude Code can be detected
     if (p.connection.state === 'simulated') return 'detected';
     return ['live', 'stale'].includes(p.connection.state) ? 'detected' : 'not-detected';
   }
@@ -316,7 +322,7 @@
   }
 
   function evaluate(p, wl, size, codingPick, now) {
-    let fit = wl.fit[p.id] ?? 50;
+    let fit = wl.fit[p.id] ?? CFG.providerFit[p.id] ?? 50;
     const notes = [];
     if (wl.independentOf && codingPick === p.id) {
       fit -= CFG.reviewerSelfPenalty;
@@ -324,8 +330,8 @@
     }
     const tool = toolStatus(p, wl);
     const fitAdj = fit - (CFG.toolPenalty[tool] || 0);
-    if (tool === 'not-detected') notes.push(`${TOOLS[p.id].agent} not detected`);
-    if (tool === 'unverified') notes.push(`${TOOLS[p.id].agent} is not verified by this dashboard`);
+    if (tool === 'not-detected') notes.push(`${toolsOf(p).agent} not detected`);
+    if (tool === 'unverified') notes.push(`${toolsOf(p).agent} is not verified by this dashboard`);
     const cap = capacityOf(p, wl, size, now);
     const path = extraUsagePath(p);
     let extraCharges = 'none';
@@ -392,11 +398,11 @@
     }
     const best = eligible[0];
     const fitWord = (f) => (f >= 85 ? 'a strong fit' : f >= 70 ? 'a good fit' : 'an acceptable fit');
-    const toolName = wl.tool && wl.tool !== 'agent' ? TOOLS[best.p.id][wl.tool] : null;
+    const toolName = wl.tool && wl.tool !== 'agent' ? toolsOf(best.p)[wl.tool] : null;
     const why = [];
     why.push(`${best.p.name} is ${best.fit >= topFit.fit ? 'the best fit' : fitWord(best.fit)} for ${wl.phrase} (fit ${Math.round(best.fit)}/100${toolName ? `, using ${toolName}` : ''}).`);
-    if (best.tool === 'detected') why.push(`${TOOLS[best.p.id].agent} is detected on this PC.`);
-    if (best.tool === 'unverified') why.push(`${TOOLS[best.p.id].agent} can't be checked by this dashboard, so make sure it is installed.`);
+    if (best.tool === 'detected') why.push(`${toolsOf(best.p).agent} is detected on this PC.`);
+    if (best.tool === 'unverified') why.push(`${toolsOf(best.p).agent} can't be checked by this dashboard, so make sure it is installed.`);
     why.push(`${drawText(best.p, best.cap)} (${capacityText(best.cap)}), so ${opportunityText(best.cap)}.`);
     why.push(freshnessText(best.cap, now));
     if (best.extraCharges === 'likely') why.push('This job will probably overrun the allowance and use paid extra usage, which you have allowed in settings.');
@@ -450,5 +456,5 @@
     return out;
   }
 
-  return { route, configure, getConfig, DEFAULTS, WORKLOADS, SIZES, TOOLS };
+  return { route, configure, getConfig, DEFAULTS, WORKLOADS, SIZES, TOOLS, toolsOf };
 });

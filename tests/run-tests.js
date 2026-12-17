@@ -13,6 +13,7 @@ const ROOT = path.join(__dirname, '..');
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'acc-test-'));
 const PORT = 4799;
 process.env.ACC_DATA_DIR = TMP;
+process.env.ACC_NOTIFY = 'log'; // never show real toasts during tests
 process.env.ACC_CONFIG_FILE = path.join(TMP, 'config.json');
 fs.writeFileSync(process.env.ACC_CONFIG_FILE, JSON.stringify({
   port: PORT,
@@ -275,6 +276,143 @@ function request(method, p, { host = `127.0.0.1:${PORT}`, origin, body } = {}) {
   await test('Codex banked resets are reported as extra credits', async () => {
     const snap = JSON.parse((await request('GET', '/api/snapshot')).body);
     assert.match(snap.providers.find((p) => p.id === 'chatgpt').credits.value, /1 banked limit reset/);
+  });
+
+
+  await test('Windows launch quotes paths with spaces (no DEP0190)', () => {
+    const { buildSpawn } = require('../companion/adapters/codex');
+    const exe = buildSpawn('C:\\Program Files\\nodejs\\node.exe', ['C:\\x y\\m.js'], 'win32');
+    assert.deepStrictEqual(exe, { file: 'C:\\Program Files\\nodejs\\node.exe', argv: ['C:\\x y\\m.js'], shell: false });
+    const shim = buildSpawn('C:\\Program Files\\t\\codex.cmd', ['app-server'], 'win32');
+    assert.strictEqual(shim.file, '"C:\\Program Files\\t\\codex.cmd" app-server');
+    assert.deepStrictEqual(shim.argv, []);
+  });
+
+  const origin = { origin: `http://127.0.0.1:${PORT}` };
+  await test('Add a model from settings: appears with its own colour and passes the contract', async () => {
+    const r = await request('POST', '/api/providers', { ...origin, body: { id: 'gemini', name: 'Gemini', plan: 'Google AI Pro', priceUsdMonthly: 20, windows: ['session', 'weekly'], quality: 85, statusPage: '' } });
+    assert.strictEqual(r.status, 200, r.body);
+    const snap = JSON.parse(r.body).snapshot;
+    assert.deepStrictEqual(validateSnapshot(snap), []);
+    const g = snap.providers.find((p) => p.id === 'gemini');
+    assert.strictEqual(g.interface, 'manual');
+    assert.strictEqual(g.color.dark, '#9887ef');
+    assert.strictEqual(g.windows.length, 2);
+  });
+
+  await test('Model settings are validated', async () => {
+    let r = await request('POST', '/api/providers', { ...origin, body: { id: 'Bad Id', name: 'X', windows: ['weekly'] } });
+    assert.strictEqual(r.status, 400);
+    r = await request('POST', '/api/providers', { ...origin, body: { id: 'gemini', alerts: { warnAt: 96, critAt: 95 } } });
+    assert.strictEqual(r.status, 400);
+    assert.match(JSON.parse(r.body).error, /below the critical/);
+    r = await request('POST', '/api/providers', { ...origin, body: { id: 'claude', windows: ['weekly'] } });
+    assert.strictEqual(r.status, 400, 'built-in windows are fixed');
+    r = await request('POST', '/api/providers/claude/delete', { ...origin, body: {} });
+    assert.strictEqual(r.status, 400, 'built-ins cannot be removed');
+  });
+
+  await test('Per-model alert thresholds are saved', async () => {
+    const r = await request('POST', '/api/providers', { ...origin, body: { id: 'claude', alerts: { warnAt: 70, critAt: 90, resetLeadMin: 20 } } });
+    assert.strictEqual(r.status, 200, r.body);
+    const list = JSON.parse((await request('GET', '/api/providers')).body).models;
+    const c = list.find((m) => m.id === 'claude');
+    assert.strictEqual(c.alerts.warnAt, 70);
+    assert.strictEqual(c.alerts.resetLeadMin, 20);
+    assert.strictEqual(list.find((m) => m.id === 'chatgpt').alerts.warnAt, 80, 'other models keep defaults');
+  });
+
+  await test('Manual entry works for an added model', async () => {
+    const reset = new Date(Date.now() + 3 * 3600000).toISOString();
+    const r = await request('POST', '/api/manual/gemini', { ...origin, body: { windows: { session: { usedPercent: 30, resetsAt: reset }, weekly: { usedPercent: 10, resetsAt: new Date(Date.now() + 4 * 86400000).toISOString() } } } });
+    assert.strictEqual(r.status, 200, r.body);
+    const g = JSON.parse(r.body).providers.find((p) => p.id === 'gemini');
+    assert.strictEqual(g.windows.find((w) => w.id === 'session').usedPercent, 30);
+    assert.strictEqual(g.windows[0].provenance, 'manual');
+  });
+
+  await test('Usage alert fires through the API and is logged (Grok at 85%)', async () => {
+    await request('POST', '/api/manual/grok', { ...origin, body: { usedPercent: 85, resetsAt: new Date(Date.now() + 2 * 86400000).toISOString() } });
+    const list = JSON.parse((await request('GET', '/api/alerts')).body);
+    const a = list.alerts.find((x) => x.providerId === 'grok' && x.type === 'usage-warning');
+    assert.ok(a, JSON.stringify(list.alerts.map((x) => x.title)));
+    assert.match(a.title, /Grok: weekly pool at 85%/);
+    assert.strictEqual(a.deliveryMode, 'log');
+  });
+
+  await test('A model you remove disappears', async () => {
+    const r = await request('POST', '/api/providers/gemini/delete', { ...origin, body: {} });
+    assert.strictEqual(r.status, 200, r.body);
+    assert.ok(!JSON.parse(r.body).snapshot.providers.some((p) => p.id === 'gemini'));
+  });
+
+  // ---- alert engine rules ----
+  const alertsLib = require('../companion/lib/alerts');
+  const { DEFAULT_ALERTS } = require('../companion/lib/providers');
+  const model = (id, alerts = {}) => ({ id, enabled: true, alerts: { ...DEFAULT_ALERTS, ...alerts } });
+  const aw = (id, used, resetMs, minutes, prov = 'live', label) => ({ id, label: label || (id === 'session' ? '5-hour session' : 'Weekly'), usedPercent: used, resetsAt: new Date(Date.now() + resetMs).toISOString(), windowMinutes: minutes, provenance: prov });
+  const ap = (id, name, windows) => ({ id, name, windows });
+
+  await test('Alerts: 80% warns once, 95% escalates, and it re-arms after a reset', () => {
+    const reset = 3 * H;
+    let st = {};
+    let r = alertsLib.evaluate([ap('claude', 'Claude', [aw('session', 82, reset, 300)])], [model('claude')], st);
+    assert.deepStrictEqual(r.fired.map((a) => a.type), ['usage-warning']);
+    assert.match(r.fired[0].title, /Claude: 5-hour session at 82%/);
+    st = r.state;
+    r = alertsLib.evaluate([ap('claude', 'Claude', [aw('session', 88, reset, 300)])], [model('claude')], st);
+    assert.strictEqual(r.fired.length, 0, 'no repeat within the same cycle');
+    // same window cycle: reuse the exact resetsAt
+    const fixed = r.state; const key = Object.keys(fixed.usage)[0]; const resetsAt = key.split('|')[2];
+    const same = (used) => ap('claude', 'Claude', [{ id: 'session', label: '5-hour session', usedPercent: used, resetsAt, windowMinutes: 300, provenance: 'live' }]);
+    r = alertsLib.evaluate([same(96)], [model('claude')], fixed);
+    assert.deepStrictEqual(r.fired.map((a) => a.type), ['usage-critical']);
+    r = alertsLib.evaluate([ap('claude', 'Claude', [aw('session', 85, 5 * H, 300)])], [model('claude')], r.state);
+    assert.deepStrictEqual(r.fired.map((a) => a.type), ['usage-warning'], 'new window cycle re-arms');
+  });
+
+  await test('Alerts: per-model thresholds apply', () => {
+    const r = alertsLib.evaluate([ap('chatgpt', 'ChatGPT', [aw('weekly', 55, 3 * 86400000, 10080)]), ap('claude', 'Claude', [aw('weekly', 55, 3 * 86400000, 10080)])],
+      [model('chatgpt', { warnAt: 50, critAt: 90 }), model('claude')], {});
+    assert.deepStrictEqual(r.fired.map((a) => a.providerId), ['chatgpt']);
+  });
+
+  await test('Alerts: reset in 15 min names session vs weekly', () => {
+    const r = alertsLib.evaluate([
+      ap('chatgpt', 'ChatGPT', [aw('session', 40, 14 * 60000, 300), aw('weekly', 30, 12 * 60000, 10080)]),
+      ap('claude', 'Claude', [aw('session', 40, 25 * 60000, 300)])
+    ], [model('chatgpt'), model('claude')], {});
+    const titles = r.fired.filter((a) => a.type === 'reset-soon').map((a) => a.title);
+    assert.strictEqual(titles.length, 2, JSON.stringify(titles));
+    assert.ok(titles.some((t) => /ChatGPT 5-hour session resets in 1[34] min/.test(t)), titles.join(' | '));
+    assert.ok(titles.some((t) => /ChatGPT weekly limit resets in 1[12] min/.test(t)), titles.join(' | '));
+  });
+
+  await test('Alerts: use-it nudge for weekly windows only, when enough is left', () => {
+    const r = alertsLib.evaluate([
+      ap('grok', 'Grok', [aw('weekly', 45, 10 * H, 10080, 'manual', 'Weekly pool')]),
+      ap('chatgpt', 'ChatGPT', [aw('session', 10, 2 * H, 300), aw('weekly', 80, 6 * H, 10080)])
+    ], [model('grok'), model('chatgpt')], {});
+    const useIt = r.fired.filter((a) => a.type === 'use-it');
+    assert.deepStrictEqual(useIt.map((a) => a.providerId), ['grok']);
+    assert.match(useIt[0].title, /Grok weekly pool: 55% unused/);
+  });
+
+  await test('Alerts: off for disabled models and never from simulated data', () => {
+    const r = alertsLib.evaluate([
+      ap('claude', 'Claude', [aw('session', 99, H, 300)]),
+      ap('chatgpt', 'ChatGPT', [aw('session', 99, H, 300, 'simulated')])
+    ], [model('claude', { enabled: false }), model('chatgpt')], {});
+    assert.strictEqual(r.fired.length, 0);
+  });
+
+  await test('Routing scores an added model by its quality setting', () => {
+    routing.configure({ providerFit: { gemini: 90, weak: 40 } });
+    const extra = (id) => ({ id, name: id, availability: { indicator: 'operational' }, connection: { state: 'manual' }, credits: { value: null }, windows: [win('weekly', 5, 3 * 24 * H, 'manual')] });
+    const recs = route([mk('chatgpt', 99.9, 99.9), mk('claude', 99.9, 99.9), mk('grok', null, 99.9, 'manual', 'manual'), extra('gemini'), extra('weak')], Date.now(), 'normal');
+    routing.configure({});
+    assert.strictEqual(pick(recs, 'research').providerId, 'gemini');
+    assert.ok(recs.every((r) => r.providerId !== 'weak'), 'quality 40 is below the fit floor');
   });
 
   await test('Shared routing.js is served to the dashboard', async () => {

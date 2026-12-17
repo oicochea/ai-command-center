@@ -1,5 +1,5 @@
 {
-  "$id": "ai-command-center/snapshot/1.3",
+  "$id": "ai-command-center/snapshot/1.4",
   "title": "AI Command Center snapshot",
   "description": "The one payload the companion serves at GET /api/snapshot and the dashboard renders. Changing it requires bumping schemaVersion and updating CONTRACT.md, the companion and the dashboard together. It must never contain tokens, cookies, emails or raw provider responses.",
   "type": "object",
@@ -16,7 +16,7 @@
     "schemaVersion": {
       "type": "string",
       "enum": [
-        "1.3"
+        "1.4"
       ]
     },
     "generatedAt": {
@@ -96,12 +96,7 @@
                   "string",
                   "null"
                 ],
-                "enum": [
-                  "chatgpt",
-                  "claude",
-                  "grok",
-                  null
-                ]
+                "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
               },
               "reason": {
                 "type": "string"
@@ -122,12 +117,7 @@
                   "string",
                   "null"
                 ],
-                "enum": [
-                  "chatgpt",
-                  "claude",
-                  "grok",
-                  null
-                ]
+                "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
               },
               "alternativeReason": {
                 "type": "string"
@@ -156,11 +146,7 @@
                   "properties": {
                     "providerId": {
                       "type": "string",
-                      "enum": [
-                        "chatgpt",
-                        "claude",
-                        "grok"
-                      ]
+                      "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
                     },
                     "suitability": {
                       "type": "number"
@@ -297,11 +283,7 @@
               },
               "providerId": {
                 "type": "string",
-                "enum": [
-                  "chatgpt",
-                  "claude",
-                  "grok"
-                ]
+                "pattern": "^[a-z0-9][a-z0-9-]{1,31}$"
               },
               "windowId": {
                 "type": "string",
@@ -433,16 +415,14 @@
         "windows",
         "credits",
         "availability",
-        "unavailableMetrics"
+        "unavailableMetrics",
+        "color"
       ],
       "properties": {
         "id": {
           "type": "string",
-          "enum": [
-            "chatgpt",
-            "claude",
-            "grok"
-          ]
+          "pattern": "^[a-z0-9][a-z0-9-]{1,31}$",
+          "description": "Model id from the registry: chatgpt, claude, grok, or one you added."
         },
         "name": {
           "type": "string"
@@ -560,6 +540,25 @@
               "reason": {
                 "type": "string"
               }
+            }
+          }
+        },
+        "color": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "dark",
+            "light"
+          ],
+          "description": "Series colour per theme, from the registry.",
+          "properties": {
+            "dark": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "light": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
             }
           }
         }

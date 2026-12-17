@@ -10,17 +10,34 @@
   "debugRawResponses": false,
   "codex": {
     "command": "codex",
-    "args": ["app-server"],
+    "args": [
+      "app-server"
+    ],
     "timeoutSeconds": 25
   },
   "providers": {
-    "chatgpt": { "name": "ChatGPT", "planFallback": "ChatGPT Plus", "priceUsdMonthly": 20 },
-    "claude": { "name": "Claude", "plan": "Claude Max", "priceUsdMonthly": 100 },
-    "grok": { "name": "Grok", "plan": "X Premium / Premium+", "priceUsdMonthly": 20 }
+    "chatgpt": {
+      "name": "ChatGPT",
+      "planFallback": "ChatGPT Plus",
+      "priceUsdMonthly": 20
+    },
+    "claude": {
+      "name": "Claude",
+      "plan": "Claude Max",
+      "priceUsdMonthly": 100
+    },
+    "grok": {
+      "name": "Grok",
+      "plan": "X Premium / Premium+",
+      "priceUsdMonthly": 20
+    }
   },
   "statusPages": {
     "chatgpt": "https://status.openai.com/api/v2/status.json",
     "claude": "https://status.claude.com/api/v2/status.json",
     "grok": "https://status.x.ai/api/v2/status.json"
+  },
+  "alerts": {
+    "notify": "toast"
   }
 }

@@ -186,7 +186,7 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--mute);min-height:44px
   <h2 id="capH">What is live, manual or unavailable</h2>
   <p class="sub">How each number reaches this dashboard once the companion runs. Nothing uses browser cookies, copied tokens or API billing figures.</p>
   <table class="stack cap">
-    <thead><tr><th>Metric</th><th>ChatGPT Plus</th><th>Claude Max</th><th>Grok</th></tr></thead>
+    <thead id="capHead"></thead>
     <tbody id="capBody"></tbody>
   </table>
   <div id="unav" class="unav"></div>
@@ -195,20 +195,54 @@ details{margin-top:14px}summary{cursor:pointer;color:var(--mute);min-height:44px
 <style>
 .grokform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;align-items:end;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 label{display:grid;gap:6px;font-size:14px;color:var(--mute)}
-input{min-height:44px;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+input,select{min-height:44px;font-size:16px;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+input[type=checkbox]{min-height:0;width:20px;height:20px;accent-color:var(--acc)}
+input[type=range]{padding:0;accent-color:var(--acc)}
 .primary{background:var(--acc);border-color:var(--acc);color:var(--onacc);font-weight:600}
-#grokMsg{font-size:14px;margin:10px 0 0;min-height:22px}
+.msg{font-size:14px;margin:10px 0 0;min-height:22px}
 </style>
-<section class="wrap" aria-labelledby="grokH">
-  <h2 id="grokH">Update Grok by hand</h2>
-  <p class="sub">xAI has no supported way to read the usage pool. Open grok.com, go to Settings, then Usage, and copy the numbers here. They stay labelled manual.</p>
-  <form id="grokForm" class="grokform" novalidate>
-    <label>Weekly pool used (%)<input id="gUsed" type="number" min="0" max="100" step="1" inputmode="numeric" required></label>
-    <label>Next reset<input id="gReset" type="datetime-local"></label>
-    <label>Prepaid credit (USD, optional)<input id="gCredit" type="number" min="0" step="0.01" inputmode="decimal"></label>
-    <button class="primary" type="submit">Save entry</button>
-  </form>
-  <p id="grokMsg" role="status"></p>
+<section class="wrap" aria-labelledby="manualH">
+  <h2 id="manualH">Update usage by hand</h2>
+  <p class="sub">For models without an automatic reading: Grok and any model you add. Open the provider's own usage page and copy the numbers here. They stay labelled manual.</p>
+  <div id="manualPick" class="chips" role="radiogroup" aria-label="Model to update"></div>
+  <form id="manualForm" class="grokform" novalidate></form>
+  <p id="manualMsg" class="msg" role="status"></p>
+</section>
+
+<style>
+.notify{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:15px}
+.notify span{margin-right:auto}
+.models{display:grid;gap:10px}
+.model{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.model[open]{border-color:var(--open)}
+.model>summary{list-style:none;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.6fr) 24px;gap:6px 16px;align-items:center;padding:12px 18px;min-height:60px;cursor:pointer;color:var(--ink)}
+.model>summary::-webkit-details-marker{display:none}
+.model>summary::after{content:"+";font-size:22px;color:var(--mute);text-align:center}
+.model[open]>summary::after{content:"\2212"}
+.model .nm{display:flex;align-items:center;gap:10px;font-weight:600}
+.model .sm{font-size:14px;color:var(--mute)}
+.mform{padding:4px 18px 18px;border-top:1px solid var(--line);display:grid;gap:14px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;align-items:end}
+.mform fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0;display:grid;gap:12px}
+.mform legend{font-size:13px;color:var(--mute);padding:0 6px}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px}
+.row-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.danger{color:var(--crit);border-color:var(--crit);background:transparent}
+.alist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.alist li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;display:grid;gap:2px}
+.alist .t{color:var(--mute);font-size:13px}
+.alist b{font-weight:600}
+#addModel{margin-top:14px}
+@media(max-width:760px){.model>summary{grid-template-columns:minmax(0,1fr) 24px}.model>summary>*:not(.nm){grid-column:1}}
+</style>
+<section class="wrap" aria-labelledby="modelsH">
+  <h2 id="modelsH">Models and alerts</h2>
+  <p class="sub">Add the AI models you pay for and set when each one warns you. Alerts arrive as Windows notifications from the companion, even when this page is closed. Each says which model and whether it's the 5-hour session or the weekly limit.</p>
+  <div id="notifyLine" class="notify"></div>
+  <div id="modelList" class="models"></div>
+  <details id="addModel" class="model"><summary><span class="nm">＋ Add a model</span><span class="sm">Any AI subscription you want to track</span><span></span></summary><form id="addForm" class="mform" novalidate></form></details>
+  <h3 style="font:600 17px 'Instrument Sans',sans-serif;margin:26px 0 10px">Recent alerts</h3>
+  <ul id="alertList" class="alist"></ul>
 </section>
 
 <style>
@@ -230,21 +264,26 @@ footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--mute
     <div><h3>4. Open the dashboard</h3><p>Go to <code>http://127.0.0.1:4777</code>. Codex refreshes every 5 minutes; Claude updates whenever Claude Code replies.</p></div>
   </div>
   <details><summary>Paste a snapshot to preview it here</summary>
-    <p class="note">Paste the JSON from <code>http://127.0.0.1:4777/api/snapshot</code> (contract version 1.3).</p>
+    <p class="note">Paste the JSON from <code>http://127.0.0.1:4777/api/snapshot</code> (contract version 1.4).</p>
     <textarea id="pasteBox" spellcheck="false" aria-label="Snapshot JSON"></textarea>
     <p><button id="pasteBtn" type="button">Show this snapshot</button> <span id="pasteMsg" class="note" role="status"></span></p>
   </details>
 </section>
 </main>
-<footer class="wrap">AI Command Center 0.1 · Data contract 1.3 · No tokens, cookies or credentials are read, stored or sent.</footer>
+<footer class="wrap">AI Command Center 0.2 · Data contract 1.4 · No tokens, cookies or credentials are read, stored or sent.</footer>
 
 <script src="routing.js"></script>
 <script>
 if (!window.ACCRouting) document.getElementById('finding').textContent = 'Could not load routing.js. Start the dashboard through the companion (start.cmd).';
 else {
-const COLORS = {chatgpt:'var(--chat)', claude:'var(--claude)', grok:'var(--grok)'};
+
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const HEX = new Proxy({}, {get: (_, id) => cssVar({chatgpt:'--chat', claude:'--claude', grok:'--grok'}[id] || '--mute')});
+// Each model's colour comes from the registry (snapshot), per theme.
+const isLight = () => document.documentElement.dataset.mode === 'light';
+const pcolor = (id) => { const p = snap && snap.providers.find((x) => x.id === id); return p && p.color ? (isLight() ? p.color.light : p.color.dark) : cssVar('--mute'); };
+const COLORS = new Proxy({}, {get: (_, id) => pcolor(id)});
+const HEX = COLORS;
+const DEFAULT_ALERTS = {enabled:true, usage:true, warnAt:80, critAt:95, resetSoon:true, resetLeadMin:15, useIt:true, useItLeftPct:40, useItHoursBefore:12};
 const BADGE = {live:'● Live', stale:'◷ Stale', manual:'✎ Manual', simulated:'◇ Simulated', unavailable:'— Unavailable', unknown:'? Unknown', error:'✕ Error'};
 const STATUS = {operational:['var(--good)','●','Operational'], degraded:['var(--warn)','▲','Degraded'], outage:['var(--crit)','✕','Outage'], unknown:['var(--mute)','?','Unknown']};
 const $ = (id) => document.getElementById(id);
@@ -270,17 +309,17 @@ function simulate() {
   const avail = (d) => ({indicator:'operational', description: d, provenance:'simulated', asOf:T});
   const conn = (m) => ({state:'simulated', message:m, lastSuccessAt:null, lastAttemptAt:null});
   const providers = [
-    {id:'chatgpt', name:'ChatGPT', plan:{value:'ChatGPT Plus', provenance:'simulated', asOf:T}, priceUsdMonthly:20, interface:'codex-app-server',
+    {id:'chatgpt', name:'ChatGPT', color:{dark:'#00a888', light:'#00a07f'}, plan:{value:'ChatGPT Plus', provenance:'simulated', asOf:T}, priceUsdMonthly:20, interface:'codex-app-server',
       connection: conn('Will be live from codex app-server (account/rateLimits/read).'),
       windows:[win('session', 34, 2.3*H, 300), win('weekly', 61, 2.6*24*H, 10080)],
       credits:{value:'0 credits', provenance:'simulated', asOf:T}, availability: avail('All Systems Operational'),
       unavailableMetrics:[{metric:'ChatGPT web/app message caps', reason:'Not exposed by any official interface. The limits shown are your Codex limits on the Plus plan.'},{metric:'Usage history from OpenAI', reason:'No history endpoint. History here is the companion\'s own log.'}]},
-    {id:'claude', name:'Claude', plan:{value:'Claude Max', provenance:'simulated', asOf:T}, priceUsdMonthly:100, interface:'claude-code-statusline',
+    {id:'claude', name:'Claude', color:{dark:'#e76624', light:'#e0601f'}, plan:{value:'Claude Max', provenance:'simulated', asOf:T}, priceUsdMonthly:100, interface:'claude-code-statusline',
       connection: conn('Will be live from the Claude Code status line while a session is open.'),
       windows:[win('session', 92, 1.15*H, 300), win('weekly', 47, 4.4*24*H, 10080)],
       credits:{value:null, provenance:'unavailable', asOf:null, note:'Extra usage balance is not exposed to Claude Code status lines.'}, availability: avail('All Systems Operational'),
       unavailableMetrics:[{metric:'Limits while Claude Code is closed', reason:'Claude Code only reports limits to its status line during an active session.'},{metric:'Extra usage balance', reason:'Not included in the status line data.'},{metric:'Usage history from Anthropic', reason:'No history interface. History here is the companion\'s own log.'}]},
-    {id:'grok', name:'Grok', plan:{value:'X Premium / Premium+', provenance:'simulated', asOf:T}, priceUsdMonthly:20, interface:'manual',
+    {id:'grok', name:'Grok', color:{dark:'#338ced', light:'#257de0'}, plan:{value:'X Premium / Premium+', provenance:'simulated', asOf:T}, priceUsdMonthly:20, interface:'manual',
       connection: conn('Will be entered by hand from grok.com Settings > Usage.'),
       windows:[win('weekly', 28, 5.2*24*H, 10080)],
       credits:{value:null, provenance:'unavailable', asOf:null, note:'Prepaid credit is only shown on grok.com.'}, availability: avail('Status page not confirmed'),
@@ -307,7 +346,7 @@ function simulate() {
       points.push({t: at(t), providerId: pid, windowId:'session', usedPercent: v, provenance:'simulated'});
     }
   }
-  return {schemaVersion:'1.3', generatedAt:T, source:'simulated', companion:null, providers, routing:{recommendations: route(providers, 'normal')}, history:{windowDays:7, points}};
+  return {schemaVersion:'1.4', generatedAt:T, source:'simulated', companion:null, providers, routing:{recommendations: route(providers, 'normal')}, history:{windowDays:7, points}};
 }
 
 // Routing comes from shared/routing.js (loaded above), the same file the companion uses.
@@ -317,7 +356,8 @@ let taskSel = 'agentic-coding', sizeSel = 'normal';
 try { const saved = JSON.parse(localStorage.getItem('acc.pick') || '{}'); if (saved.task && ACCRouting.WORKLOADS.some((w) => w.id === saved.task)) taskSel = saved.task; if (SIZES[saved.size]) sizeSel = saved.size; } catch {}
 const savePick = () => { try { localStorage.setItem('acc.pick', JSON.stringify({task: taskSel, size: sizeSel})); } catch {} };
 const recsNow = () => route(snap.providers, sizeSel);
-const toolFor = (wl, pid) => wl.tool === 'agent' ? ACCRouting.TOOLS[pid].agent : (wl.tool && ACCRouting.TOOLS[pid][wl.tool]) || pname(pid);
+const provOf = (pid) => snap.providers.find((p) => p.id === pid) || {id: pid, name: pid};
+const toolFor = (wl, pid) => wl.tool === 'agent' ? ACCRouting.toolsOf(provOf(pid)).agent : (wl.tool && ACCRouting.toolsOf(provOf(pid))[wl.tool]) || pname(pid);
 const EXTRA = {none:'', possible:'▲ Might use paid extra usage', likely:'✕ Likely to use paid extra usage', unknown:'? Could hit the limit (extra-usage setting unknown)'};
 const ocLevel = (n) => n >= 95 ? 'low' : n >= 80 ? 'moderate' : 'high';
 const drawLine = (f) => [f.expectedDraw.session != null ? `~${f.expectedDraw.session}% of session` : null, f.expectedDraw.weekly != null ? `~${f.expectedDraw.weekly}% of weekly` : null].filter(Boolean).join(' · ') || 'unknown';
@@ -336,7 +376,7 @@ function renderAnswer() {
   const r = recsNow().find((x) => x.workload === taskSel);
   const sim = snap.source === 'simulated';
   const jobText = {quick:'a quick job', normal:'a normal job', big:'a big job'}[size.id];
-  const headName = (pid) => wl.tool === 'agent' ? ACCRouting.TOOLS[pid].agent : pname(pid);
+  const headName = (pid) => wl.tool === 'agent' ? ACCRouting.toolsOf(provOf(pid)).agent : pname(pid);
   const head = r.providerId
     ? `For ${esc(wl.phrase)}, ${jobText}: use <em>${esc(headName(r.providerId))}</em>`
     : `For ${esc(wl.phrase)}, ${jobText}: wait or split the work`;
@@ -405,7 +445,7 @@ const TOOLTXT = {detected:'Detected', 'not-detected':'Not detected', unverified:
 const pname = (id) => (snap.providers.find((x) => x.id === id) || {}).name || '—';
 const pdot = (id) => `<span class="dot" style="margin:0;background:${COLORS[id]}"></span>`;
 function renderHeuristics() {
-  const C = ACCRouting.getConfig(), P = ['chatgpt', 'claude', 'grok'], Z = ['quick', 'normal', 'big'];
+  const C = ACCRouting.getConfig(), P = snap.providers.map((p) => p.id), Z = ['quick', 'normal', 'big'];
   const cell = (v) => v == null ? '<span class="no">—</span>' : esc(v) + '%';
   const drawRows = P.flatMap((pid) => ['session', 'weekly'].map((wid) => { const d = C.expectedDraw[pid] && C.expectedDraw[pid][wid]; return d ? `<tr><td>${pdot(pid)} ${esc(pname(pid))}</td><td>${wid === 'session' ? '5-hour session' : 'Weekly'}</td>${Z.map((z) => `<td>${cell(d[z])}</td>`).join('')}</tr>` : ''; })).join('');
   $('heurBody').innerHTML = `
@@ -512,25 +552,22 @@ function renderHistory() {
   const S = seriesFor(winSel);
   const sim = snap.source === 'simulated';
   $('histSub').textContent = sim ? 'Sample data: the companion builds this from its own log of readings.' : 'Highest reading per hour, from the companion\'s own log. Providers offer no usage history.';
-  $('legend').innerHTML = S.map((s) => `<span><i style="background:${HEX[s.p.id]}"></i>${esc(s.p.name)}</span>`).join('') + (winSel === 'session' ? '<span>Grok has no session window</span>' : '');
+  $('legend').innerHTML = S.map((s) => `<span><i style="background:${HEX[s.p.id]}"></i>${esc(s.p.name)}</span>`).join('') + (winSel === 'session' && snap.providers.some((p) => !p.windows.some((w) => w.id === 'session')) ? `<span>No session window: ${esc(snap.providers.filter((p) => !p.windows.some((w) => w.id === 'session')).map((p) => p.name).join(', '))}</span>` : '');
   drawChart();
   // Table view: one row per 6 hours to stay readable.
   const times = [...new Set(snap.history.points.filter((h) => h.windowId === winSel).map((h) => h.t))].sort().filter((t, i, a) => i % 6 === 0 || i === a.length - 1).reverse().slice(0, 40);
   $('histTable').innerHTML = times.length ? `<table><thead><tr><th>Time</th>${S.map((s) => `<th>${esc(s.p.name)}</th>`).join('')}</tr></thead><tbody>${times.map((t) => `<tr><td>${esc(new Date(t).toLocaleString([], {weekday:'short', hour:'numeric'}))}</td>${S.map((s) => { const h = snap.history.points.find((p) => p.t === t && p.providerId === s.p.id && p.windowId === winSel); return `<td>${h ? h.usedPercent + '%' : '—'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : '<p class="note">No readings logged yet.</p>';
 }
 
-const CAPS = [
-  ['Subscription tier', ['live', 'Codex account/read planType'], ['manual', 'Not in Claude Code data; set in config'], ['manual', 'Set in config']],
-  ['5-hour session allowance', ['live', 'account/rateLimits/read primary window'], ['live', 'Status line rate_limits.five_hour (while Claude Code is open)'], ['unavailable', 'Grok uses a weekly pool only']],
-  ['Weekly allowance', ['live', 'account/rateLimits/read secondary window'], ['live', 'Status line rate_limits.seven_day (while Claude Code is open)'], ['manual', 'Copied from grok.com Settings > Usage']],
-  ['Reset times and countdowns', ['live', 'resetsAt from Codex'], ['live', 'resets_at from Claude Code'], ['manual', 'Entered with the usage figure']],
-  ['Extra credit balance', ['live', 'credits block, when Codex reports it'], ['unavailable', 'Not exposed to Claude Code'], ['manual', 'Optional, from grok.com']],
-  ['Usage history', ['live', 'Companion log every 5 minutes'], ['live', 'Companion log on each Claude Code update'], ['manual', 'Companion log of each entry']],
-  ['Service availability', ['live', 'status.openai.com'], ['live', 'status.claude.com'], ['unavailable', 'xAI status feed unconfirmed; shown as unknown if unreachable']],
-  ['Workload routing', ['live', 'Task fit, Codex detection, session, weekly and freshness'], ['live', 'Task fit, Claude Code detection, session, weekly and freshness'], ['manual', 'Task fit and your manual entry, discounted as it ages']]
-];
+const CAP_ROWS = ['Subscription tier', '5-hour session allowance', 'Weekly allowance', 'Reset times and countdowns', 'Extra credit balance', 'Usage history', 'Service availability', 'Alerts', 'Workload routing'];
+const CAP_BY = {
+  'codex-app-server': [['live', 'Codex account/read planType'], ['live', 'account/rateLimits/read primary window'], ['live', 'account/rateLimits/read secondary window'], ['live', 'resetsAt from Codex'], ['live', 'credits and banked resets, when Codex reports them'], ['live', 'Companion log every 5 minutes'], ['live', 'Public status page'], ['live', 'Windows notifications from live readings'], ['live', 'Task fit, Codex detection, allowance and freshness']],
+  'claude-code-statusline': [['manual', 'Not in Claude Code data; set in settings'], ['live', 'Status line rate_limits.five_hour (while Claude Code is open)'], ['live', 'Status line rate_limits.seven_day (while Claude Code is open)'], ['live', 'resets_at from Claude Code'], ['unavailable', 'Not exposed to Claude Code'], ['live', 'Companion log on each Claude Code update'], ['live', 'Public status page'], ['live', 'Windows notifications; last reading when Claude Code is closed'], ['live', 'Task fit, Claude Code detection, allowance and freshness']],
+  manual: [['manual', 'Set in settings'], ['manual', 'Copied from the provider\'s usage page, if it has a session window'], ['manual', 'Copied from the provider\'s usage page'], ['manual', 'Entered with the usage figure'], ['manual', 'Optional, from the provider\'s site'], ['manual', 'Companion log of each entry'], ['manual', 'Status page, if you set one'], ['manual', 'Windows notifications from your entries'], ['manual', 'Task fit and your entry, discounted as it ages']]
+};
 function renderCaps() {
-  $('capBody').innerHTML = CAPS.map(([name, ...cells]) => `<tr><td><strong>${esc(name)}</strong></td>${cells.map(([p, why]) => `<td>${badge(p)}<span class="why">${esc(why)}</span></td>`).join('')}</tr>`).join('');
+  $('capHead').innerHTML = `<tr><th>Metric</th>${snap.providers.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr>`;
+  $('capBody').innerHTML = CAP_ROWS.map((name, i) => `<tr><td><strong>${esc(name)}</strong></td>${snap.providers.map((p) => { const c = (CAP_BY[p.interface] || CAP_BY.manual)[i]; const noSession = i === 1 && !p.windows.some((w) => w.id === 'session'); return `<td>${badge(noSession ? 'unavailable' : c[0])}<span class="why">${esc(noSession ? 'No session window for this plan' : c[1])}</span></td>`; }).join('')}</tr>`).join('');
   $('unav').innerHTML = snap.providers.map((p) => `<div><h3><span class="dot" style="margin:0;background:${COLORS[p.id]}"></span>${esc(p.name)}: not available</h3><ul>${p.unavailableMetrics.map((u) => `<li><b>${esc(u.metric)}.</b> ${esc(u.reason)}</li>`).join('')}</ul></div>`).join('');
 }
 
@@ -541,7 +578,7 @@ function renderAll() {
   $('modePill').className = `b b-${sim ? 'simulated' : 'live'}`;
   $('modePill').textContent = sim ? '◇ Simulated data' : '● Companion connected';
   $('updated').textContent = sim ? 'Sample snapshot' : `Updated ${ago(snap.generatedAt)}`;
-  renderHero(); renderRoutes(); renderHistory(); renderCaps(); tick();
+  renderHero(); renderRoutes(); renderHistory(); renderCaps(); renderManual(); tick();
 }
 
 function tick() {
@@ -571,7 +608,7 @@ modeBtn.addEventListener('click', () => {
   const light = document.documentElement.dataset.mode !== 'light';
   if (light) document.documentElement.dataset.mode = 'light'; else delete document.documentElement.dataset.mode;
   try { localStorage.setItem('acc.mode', light ? 'light' : 'dark'); } catch {}
-  syncMode(); if (snap) renderHistory();
+  syncMode(); if (snap) { renderAll(); if (models.length) renderSettings(); }
 });
 $('tasks').addEventListener('click', (ev) => {
   const b = ev.target.closest('button[data-t]'); if (!b) return;
@@ -585,30 +622,198 @@ $('refreshBtn').addEventListener('click', async () => { const b = $('refreshBtn'
 for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => {
   winSel = b.dataset.w; for (const o of document.querySelectorAll('.seg button')) o.setAttribute('aria-pressed', String(o === b)); renderHistory();
 });
-$('grokForm').addEventListener('submit', async (ev) => {
+// ---------- manual entry (any hand-entered model) ----------
+let manualSel = null, manualSig = '';
+const toLocalInput = (iso) => { if (!iso) return ''; const d = new Date(iso); const z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; };
+function renderManual(force) {
+  const list = snap.providers.filter((p) => p.interface === 'manual');
+  if (!list.some((p) => p.id === manualSel)) manualSel = list[0] ? list[0].id : null;
+  const sig = list.map((p) => p.id + ':' + p.windows.map((w) => w.id).join(',')).join('|') + '#' + manualSel;
+  if (!force && sig === manualSig) return;
+  manualSig = sig;
+  $('manualPick').innerHTML = list.map((p) => `<button type="button" role="radio" data-m="${esc(p.id)}" aria-checked="${p.id === manualSel}">${esc(p.name)}</button>`).join('');
+  const p = list.find((x) => x.id === manualSel);
+  if (!p) { $('manualForm').innerHTML = '<p class="note">No hand-entered models. Add one under Models and alerts.</p>'; return; }
+  $('manualForm').innerHTML = p.windows.map((w) => `
+    <label>${esc(w.label)} used (%)<input data-w="${esc(w.id)}" data-f="used" type="number" min="0" max="100" step="1" inputmode="numeric" value="${typeof w.usedPercent === 'number' && w.provenance === 'manual' ? esc(w.usedPercent) : ''}"></label>
+    <label>${esc(w.label)} resets<input data-w="${esc(w.id)}" data-f="reset" type="datetime-local" value="${w.provenance === 'manual' ? esc(toLocalInput(w.resetsAt)) : ''}"></label>`).join('') + `
+    <label>Prepaid credit (USD, optional)<input data-f="credit" type="number" min="0" step="0.01" inputmode="decimal"></label>
+    <button class="primary" type="submit">Save entry</button>`;
+}
+$('manualPick').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-m]'); if (!b) return; manualSel = b.dataset.m; renderManual(true); $('manualMsg').textContent = ''; });
+$('manualForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const used = Number($('gUsed').value), reset = $('gReset').value, credit = $('gCredit').value;
-  const msg = $('grokMsg');
-  if ($('gUsed').value === '' || !(used >= 0 && used <= 100)) { msg.style.color = 'var(--crit)'; msg.textContent = '✕ Enter a percentage between 0 and 100.'; return; }
-  const body = {usedPercent: used, resetsAt: reset ? new Date(reset).toISOString() : null, creditUsd: credit === '' ? null : Number(credit)};
+  const msg = $('manualMsg'), p = snap.providers.find((x) => x.id === manualSel);
+  if (!p) return;
+  const windows = {};
+  for (const w of p.windows) {
+    const used = $('manualForm').querySelector(`[data-w="${w.id}"][data-f="used"]`).value;
+    const reset = $('manualForm').querySelector(`[data-w="${w.id}"][data-f="reset"]`).value;
+    if (used === '') continue;
+    const n = Number(used);
+    if (!(n >= 0 && n <= 100)) { msg.style.color = 'var(--crit)'; msg.textContent = '✕ Enter percentages between 0 and 100.'; return; }
+    windows[w.id] = {usedPercent: n, resetsAt: reset ? new Date(reset).toISOString() : null};
+  }
+  if (!Object.keys(windows).length) { msg.style.color = 'var(--crit)'; msg.textContent = '✕ Enter at least one usage figure.'; return; }
+  const credit = $('manualForm').querySelector('[data-f="credit"]').value;
+  const body = {windows, creditUsd: credit === '' ? null : Number(credit)};
   if (!LIVE) {
-    const g = snap.providers.find((p) => p.id === 'grok');
-    g.windows[0] = {...g.windows[0], usedPercent: used, resetsAt: body.resetsAt || g.windows[0].resetsAt};
-    if (body.creditUsd != null) g.credits = {value:`$${body.creditUsd.toFixed(2)} prepaid`, provenance:'simulated', asOf:new Date().toISOString()};
-    snap.routing.recommendations = route(snap.providers, 'normal'); renderAll();
+    p.windows = p.windows.map((w) => windows[w.id] ? {...w, usedPercent: windows[w.id].usedPercent, resetsAt: windows[w.id].resetsAt || w.resetsAt} : w);
+    if (body.creditUsd != null) p.credits = {value:`$${body.creditUsd.toFixed(2)} prepaid`, provenance:'simulated', asOf:new Date().toISOString()};
+    snap.routing.recommendations = route(snap.providers, 'normal'); renderAll(); renderManual(true);
     msg.style.color = 'var(--warn)'; msg.textContent = '▲ Applied to the simulated view only. Start the companion to save it.'; return;
   }
   try {
-    const r = await fetch('/api/grok', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)});
+    const r = await fetch(`/api/manual/${encodeURIComponent(p.id)}`, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)});
     const data = await r.json();
     if (!r.ok) throw new Error(data.error);
-    snap = data; renderAll(); msg.style.color = 'var(--good)'; msg.textContent = '● Saved. Grok now shows your manual entry.';
+    snap = data; renderAll(); renderManual(true); loadAlerts();
+    msg.style.color = 'var(--good)'; msg.textContent = `● Saved. ${p.name} now shows your entry.`;
   } catch (e) { msg.style.color = 'var(--crit)'; msg.textContent = `✕ Not saved: ${e.message}`; }
+});
+
+// ---------- models and alerts ----------
+let models = [], notifyMode = 'log', recentAlerts = [];
+const SRC = {'codex-app-server':'Live via Codex', 'claude-code-statusline':'Live via Claude Code', manual:'Entered by hand'};
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+function sampleModels() {
+  return snap.providers.map((p) => ({id:p.id, name:p.name, plan:p.plan.value || '', priceUsdMonthly:p.priceUsdMonthly, source:p.interface, builtin:['chatgpt','claude','grok'].includes(p.id), enabled:true, windows:p.windows.map((w) => w.id), quality:70, statusPage:'', color:p.color, alerts:{...DEFAULT_ALERTS}}));
+}
+function sampleAlerts() {
+  const t = (m) => new Date(Date.now() - m * 60000).toISOString();
+  return [
+    {t:t(3), severity:'critical', title:'Claude: 5-hour session at 92%, nearly out', body:'8% left. Resets in 1h 9m. Consider switching new work to another model.', deliveryMode:'sample', delivered:false},
+    {t:t(48), severity:'info', title:'ChatGPT 5-hour session resets in 15 min', body:'66% still unused. Fire off more work before it resets.', deliveryMode:'sample', delivered:false},
+    {t:t(300), severity:'warning', title:'ChatGPT: weekly limit at 61%… warns at 80%', body:'Sample of what a warning looks like.', deliveryMode:'sample', delivered:false}
+  ];
+}
+async function loadSettings() {
+  if (!LIVE) { models = sampleModels(); notifyMode = 'simulated'; recentAlerts = sampleAlerts(); renderSettings(); return; }
+  try {
+    const r = await fetch('/api/providers'); const d = await r.json();
+    models = d.models; notifyMode = d.notify;
+    await loadAlerts(true); renderSettings();
+  } catch (e) { $('notifyLine').innerHTML = `<span>✕ Could not load settings: ${esc(e.message)}</span>`; }
+}
+async function loadAlerts(skipRender) {
+  if (!LIVE) return;
+  try { const r = await fetch('/api/alerts'); const d = await r.json(); recentAlerts = d.alerts; notifyMode = d.notify; if (!skipRender) renderAlertList(); } catch {}
+}
+function alertSummary(a) {
+  if (!a.enabled) return 'Alerts off';
+  const parts = [];
+  if (a.usage) parts.push(`${a.warnAt}% / ${a.critAt}%`);
+  if (a.resetSoon) parts.push(`${a.resetLeadMin} min before reset`);
+  if (a.useIt) parts.push(`use-it at ${a.useItLeftPct}% left`);
+  return parts.length ? `Alerts: ${parts.join(' · ')}` : 'All alert types off';
+}
+const num = (name, label, v, min, max, step = 1, unit = '') => `<label>${esc(label)}<input name="${name}" type="number" min="${min}" max="${max}" step="${step}" inputmode="decimal" value="${esc(v)}"></label>`;
+const chk = (name, label, on) => `<label class="check"><input name="${name}" type="checkbox"${on ? ' checked' : ''}>${esc(label)}</label>`;
+function modelFields(m, isNew) {
+  const a = m.alerts || DEFAULT_ALERTS, custom = isNew || !m.builtin;
+  return `
+    <div class="mgrid">
+      <label>Name<input name="name" maxlength="40" value="${esc(m.name || '')}" required></label>
+      ${isNew ? `<label>Id (letters, digits, dashes)<input name="id" maxlength="32" value="${esc(m.id || '')}" pattern="[a-z0-9][a-z0-9-]{1,31}"></label>` : ''}
+      <label>Plan<input name="plan" maxlength="60" value="${esc(m.plan || '')}"></label>
+      ${num('priceUsdMonthly', 'Monthly price (USD)', m.priceUsdMonthly ?? 0, 0, 10000, 0.01)}
+    </div>
+    ${custom ? `<fieldset><legend>Usage windows and routing</legend>
+      <div class="mgrid">${chk('w_session', '5-hour session', (m.windows || []).includes('session'))}${chk('w_weekly', 'Weekly limit', isNew || (m.windows || []).includes('weekly'))}</div>
+      <label>Routing quality: <output>${esc(m.quality ?? 70)}</output>/100. How good it is for general work; below 55 it is never recommended.<input name="quality" type="range" min="0" max="100" value="${esc(m.quality ?? 70)}" oninput="this.previousElementSibling.value=this.value"></label>
+      <label>Status page (optional, Statuspage JSON URL)<input name="statusPage" type="url" placeholder="https://status.example.com/api/v2/status.json" value="${esc(m.statusPage || '')}"></label>
+    </fieldset>` : ''}
+    <fieldset><legend>Alerts for this model</legend>
+      ${chk('a_enabled', 'Alerts on for this model', a.enabled)}
+      <div class="mgrid">${chk('a_usage', 'Usage warnings', a.usage)}${num('a_warnAt', 'Warning at % used', a.warnAt, 1, 99)}${num('a_critAt', 'Critical at % used', a.critAt, 2, 100)}</div>
+      <div class="mgrid">${chk('a_resetSoon', 'Reset coming up', a.resetSoon)}${num('a_resetLeadMin', 'Minutes before reset', a.resetLeadMin, 1, 240)}</div>
+      <div class="mgrid">${chk('a_useIt', 'Use it before it resets (weekly)', a.useIt)}${num('a_useItLeftPct', 'When % left is at least', a.useItLeftPct, 5, 95)}${num('a_useItHoursBefore', 'Within hours of reset', a.useItHoursBefore, 1, 168)}</div>
+    </fieldset>
+    ${!isNew ? chk('enabled', 'Track this model', m.enabled !== false) : ''}
+    <div class="row-actions"><button class="primary" type="submit"${LIVE ? '' : ' disabled'}>${isNew ? 'Add model' : 'Save changes'}</button>
+      ${!isNew && !m.builtin ? `<button class="danger" type="button" data-remove="${esc(m.id)}"${LIVE ? '' : ' disabled'}>Remove model</button>` : ''}
+      ${LIVE ? '' : '<span class="note">Start the companion on your PC to save settings.</span>'}</div>
+    <p class="msg" role="status"></p>`;
+}
+function renderSettings() {
+  const modes = {toast:'● Windows notifications are on.', log:'▲ Alerts are only logged (not running on Windows, or "notify" is set to "log").', off:'— Alerts are turned off in config.json.', simulated:'◇ Sample view. Start the companion on your PC to get Windows notifications.'};
+  $('notifyLine').innerHTML = `<span>${esc(modes[notifyMode] || modes.log)}</span><button id="testNotify" type="button"${LIVE ? '' : ' disabled'}>Send a test notification</button>`;
+  const open = new Set([...document.querySelectorAll('#modelList .model[open]')].map((d) => d.dataset.id));
+  $('modelList').innerHTML = models.map((m) => `<details class="model" data-id="${esc(m.id)}"${open.has(m.id) ? ' open' : ''}>
+    <summary><span class="nm"><span class="dot" style="margin:0;background:${esc(m.color ? (isLight() ? m.color.light : m.color.dark) : cssVar('--mute'))}"></span>${esc(m.name)}${m.enabled === false ? ' <span class="b b-unavailable">Off</span>' : ''}</span>
+      <span class="sm">${esc(m.plan || 'No plan set')} · $${esc(m.priceUsdMonthly)}/mo · ${esc(SRC[m.source] || m.source)}</span>
+      <span class="sm">${esc(alertSummary(m.alerts || DEFAULT_ALERTS))}</span></summary>
+    <form class="mform" data-id="${esc(m.id)}" novalidate>${modelFields(m, false)}</form></details>`).join('');
+  $('addForm').innerHTML = modelFields({windows:['weekly'], quality:70, alerts:{...DEFAULT_ALERTS}}, true);
+  renderAlertList();
+}
+function renderAlertList() {
+  const icon = {critical:['var(--crit)','✕'], warning:['var(--warn)','▲'], info:['var(--good)','●']};
+  $('alertList').innerHTML = recentAlerts.length ? recentAlerts.slice(0, 10).map((a) => {
+    const ic = icon[a.severity] || icon.info;
+    const how = a.deliveryMode === 'sample' ? 'sample' : a.delivered ? 'shown as a notification' : a.deliveryMode === 'toast' ? `notification failed${a.deliveryError ? ': ' + a.deliveryError : ''}` : 'logged';
+    return `<li><span class="t">${esc(new Date(a.t).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'}))} · ${esc(how)}</span><b style="color:${ic[0]}">${ic[1]} ${esc(a.title)}</b><span>${esc(a.body)}</span></li>`;
+  }).join('') : '<li class="note">No alerts yet. They appear here and as Windows notifications when a threshold is reached.</li>';
+}
+function formBody(form, isNew, m) {
+  const g = (n) => form.elements[n];
+  const body = {name: g('name').value.trim(), plan: g('plan').value.trim(), priceUsdMonthly: Number(g('priceUsdMonthly').value || 0),
+    alerts: {enabled: g('a_enabled').checked, usage: g('a_usage').checked, warnAt: Number(g('a_warnAt').value), critAt: Number(g('a_critAt').value),
+      resetSoon: g('a_resetSoon').checked, resetLeadMin: Number(g('a_resetLeadMin').value), useIt: g('a_useIt').checked, useItLeftPct: Number(g('a_useItLeftPct').value), useItHoursBefore: Number(g('a_useItHoursBefore').value)}};
+  if (isNew) body.id = (g('id').value.trim() || slug(body.name));
+  else { body.id = m.id; body.enabled = g('enabled').checked; }
+  if (isNew || !m.builtin) {
+    body.windows = [g('w_session').checked && 'session', g('w_weekly').checked && 'weekly'].filter(Boolean);
+    body.quality = Number(g('quality').value); body.statusPage = g('statusPage').value.trim();
+  }
+  return body;
+}
+async function postModel(body, form) {
+  const msg = form.querySelector('.msg');
+  try {
+    const r = await fetch('/api/providers', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body)});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    snap = d.snapshot; manualSig = '';
+    const rr = await fetch('/api/routing-config'); if (rr.ok) ACCRouting.configure(await rr.json());
+    const lp = await fetch('/api/providers'); models = (await lp.json()).models;
+    renderAll(); renderSettings();
+    return true;
+  } catch (e) { msg.style.color = 'var(--crit)'; msg.textContent = `✕ ${e.message}`; return false; }
+}
+$('modelList').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const form = ev.target, m = models.find((x) => x.id === form.dataset.id);
+  if (m) await postModel(formBody(form, false, m), form);
+});
+$('addForm').addEventListener('input', (ev) => { if (ev.target.name === 'name') { const id = $('addForm').elements.id; if (!id.dataset.touched) id.value = slug(ev.target.value); } if (ev.target.name === 'id') ev.target.dataset.touched = '1'; });
+$('addForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  if (await postModel(formBody($('addForm'), true), $('addForm'))) { $('addModel').open = false; manualSig = ''; renderManual(true); }
+});
+$('modelList').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('button[data-remove]'); if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Click again to remove'; return; }
+  const form = b.closest('form'), msg = form.querySelector('.msg');
+  try {
+    const r = await fetch(`/api/providers/${encodeURIComponent(b.dataset.remove)}/delete`, {method:'POST', headers:{'content-type':'application/json'}, body:'{}'});
+    const d = await r.json(); if (!r.ok) throw new Error(d.error);
+    snap = d.snapshot; const lp = await fetch('/api/providers'); models = (await lp.json()).models; manualSig = '';
+    renderAll(); renderSettings();
+  } catch (e) { msg.style.color = 'var(--crit)'; msg.textContent = `✕ ${e.message}`; }
+});
+$('notifyLine').addEventListener('click', async (ev) => {
+  if (ev.target.id !== 'testNotify') return;
+  ev.target.disabled = true; ev.target.textContent = 'Sending…';
+  try { const r = await fetch('/api/alerts/test', {method:'POST', headers:{'content-type':'application/json'}, body:'{}'}); const d = await r.json();
+    ev.target.textContent = d.delivered ? 'Sent: check your screen' : `Not shown (${d.mode}${d.error ? ': ' + d.error : ''})`;
+  } catch (e) { ev.target.textContent = `Failed: ${e.message}`; }
+  setTimeout(() => { ev.target.disabled = false; ev.target.textContent = 'Send a test notification'; }, 6000);
 });
 $('pasteBtn').addEventListener('click', () => {
   try {
     const s = JSON.parse($('pasteBox').value);
-    if (s.schemaVersion !== '1.3' || !Array.isArray(s.providers) || !s.routing || !s.history) throw new Error('not a version 1.3 snapshot');
+    if (s.schemaVersion !== '1.4' || !Array.isArray(s.providers) || !s.routing || !s.history) throw new Error('not a version 1.4 snapshot');
     snap = s; renderAll(); $('pasteMsg').textContent = '● Showing the pasted snapshot.';
   } catch (e) { $('pasteMsg').textContent = `✕ ${e.message}`; }
 });
@@ -617,8 +822,8 @@ window.accSnapshot = () => snap; // read-only hook for tests and debugging
 const chartObserver = new ResizeObserver(() => drawChart());
 chartObserver.observe($('chart'));
 setInterval(tick, 1000);
-if (LIVE) setInterval(() => load(false), 30000);
-load(false);
+if (LIVE) setInterval(() => { load(false); loadAlerts(); }, 30000);
+load(false).then(loadSettings);
 }
 </script>
 </body>

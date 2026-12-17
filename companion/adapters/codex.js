@@ -11,14 +11,20 @@ const PLAN_NAMES = {
   team: 'ChatGPT Team', business: 'ChatGPT Business', enterprise: 'ChatGPT Enterprise', edu: 'ChatGPT Edu'
 };
 
+// On Windows "codex" is a .cmd shim, which needs cmd.exe. Passing args with shell:true
+// is deprecated (DEP0190) and breaks on paths with spaces such as C:\Program Files,
+// so build one quoted command line instead. An .exe path runs directly, without a shell.
+function buildSpawn(command, args, platform) {
+  if (platform !== 'win32' || /\.exe$/i.test(command)) return { file: command, argv: args, shell: false };
+  const q = (a) => (/[\s"&|<>^()]/.test(a) ? `"${String(a).replace(/"/g, '""')}"` : a);
+  return { file: [q(command), ...args.map(q)].join(' '), argv: [], shell: true };
+}
+
 function rpcSession(config) {
   const { command, args, timeoutSeconds } = config.codex;
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      shell: process.platform === 'win32', // codex is a .cmd shim on Windows
-      windowsHide: true
-    });
+    const { file, argv, shell } = buildSpawn(command, args, process.platform);
+    const child = spawn(file, argv, { stdio: ['pipe', 'pipe', 'pipe'], shell, windowsHide: true });
     const pending = new Map();
     const notifications = [];
     let buffer = '';
@@ -160,4 +166,4 @@ async function fetchCodex(config) {
   return parse(raw, new Date().toISOString());
 }
 
-module.exports = { fetchCodex, parse };
+module.exports = { fetchCodex, parse, buildSpawn };

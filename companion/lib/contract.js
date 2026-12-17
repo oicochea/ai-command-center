@@ -40,6 +40,9 @@ function check(value, node, at, errors) {
   if (node.enum && !node.enum.includes(value)) {
     errors.push(`${at}: ${JSON.stringify(value)} is not one of ${JSON.stringify(node.enum)}`);
   }
+  if (node.pattern && t === 'string' && !new RegExp(node.pattern).test(value)) {
+    errors.push(`${at}: ${JSON.stringify(value)} does not match ${node.pattern}`);
+  }
   if (node.format === 'date-time' && t === 'string' && Number.isNaN(Date.parse(value))) {
     errors.push(`${at}: not a date-time`);
   }

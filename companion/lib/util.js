@@ -59,7 +59,7 @@ function loadConfig() {
   const defaults = readJson(path.join(ROOT, 'config.default.json'), {});
   const local = readJson(process.env.ACC_CONFIG_FILE || path.join(ROOT, 'config.json'), {});
   const merged = { ...defaults, ...local };
-  for (const key of ['providers', 'statusPages', 'codex']) {
+  for (const key of ['providers', 'statusPages', 'codex', 'alerts']) {
     merged[key] = { ...(defaults[key] || {}), ...(local[key] || {}) };
   }
   return merged;

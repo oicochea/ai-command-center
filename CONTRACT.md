@@ -1,6 +1,11 @@
-# Data contract 1.3
+# Data contract 1.4
 
-1.3 (current) replaces the factor field `costScore` (plan price) with `expectedDraw`,
+1.4 (current) opens model ids: `providers[].id`, routing provider ids and history ids are
+any short lowercase id (`^[a-z0-9][a-z0-9-]{1,31}$`), so models you add from the
+dashboard flow through unchanged. Each provider now carries `color` (`dark` and `light`
+hex) from the model registry. Everything else is unchanged from 1.3.
+
+1.3 replaces the factor field `costScore` (plan price) with `expectedDraw`,
 `capacityScore`, `opportunityScore` and `extraCharges`, because monthly fees are fixed
 costs and no longer affect routing. Everything else is unchanged from 1.2. Earlier:
 1.2 added `size`, `allowance`; 1.1 added `confidence`, the alternative fields and `factors`.
@@ -77,6 +82,24 @@ them at `GET /api/routing-config`, and the dashboard shows them in "Initial heur
   waiting for a window reset (soonest first).
 - The companion's snapshot carries recommendations for `normal` jobs; the dashboard
   recomputes for the size you pick with the same file and the same configuration.
+
+## Model registry and alerts (not part of the snapshot)
+
+- `GET /api/providers` lists models; `POST /api/providers` adds or edits one;
+  `POST /api/providers/<id>/delete` removes one you added. ChatGPT, Claude and Grok are
+  built in: you can change their name, plan, price, on/off and alerts, not remove them.
+  Added models are read by manual entry (`POST /api/manual/<id>`); there is no supported
+  automatic interface for an arbitrary provider. Stored in `data/providers.json`.
+- Alerts, per model (defaults; each model has its own):
+  usage warning at 80% and critical at 95% of any window; reset coming up 15 minutes
+  before a window resets; use it before it resets when a weekly window still has 40%+
+  left within 12 hours of its reset. Every alert names the model and whether it is the
+  5-hour session or the weekly limit, fires once per window cycle, and re-arms after the
+  reset. Simulated data never raises alerts.
+- Delivery: Windows toast notifications from the companion (PowerShell, no network).
+  `"alerts": { "notify": "toast" | "log" | "off" }` in `config.json`. Every alert is
+  logged to `data/alerts.jsonl`; `GET /api/alerts` returns the latest 50 and
+  `POST /api/alerts/test` sends a test notification.
 
 ## Future routing dimension: task risk (documented, not implemented)
 

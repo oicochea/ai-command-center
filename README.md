@@ -1,7 +1,7 @@
 # AI Command Center
 
-A local dashboard for your ChatGPT Plus (via Codex), Claude Max and Grok
-subscriptions: remaining 5-hour and weekly allowances, reset countdowns, credits,
+A local dashboard for your AI subscriptions (ChatGPT Plus via Codex, Claude Max,
+Grok, and any model you add): remaining 5-hour and weekly allowances, reset countdowns, credits,
 service status, 7-day history and which assistant to use for each kind of work.
 
 Requires **Node.js 18 or newer**. There are no npm packages to install.
@@ -17,6 +17,22 @@ Requires **Node.js 18 or newer**. There are no npm packages to install.
    `npm run uninstall-claude-hook`. Then send one message in Claude Code.
 3. Make sure Codex is signed in: run `codex` once in a terminal if you haven't.
 4. Enter Grok usage by hand on the dashboard (copy it from grok.com Settings > Usage).
+
+## Models and alerts
+
+Open **Models and alerts** on the dashboard to:
+
+- **Add a model** you pay for (name, plan, price, whether it has a 5-hour session and/or
+  weekly limit, and a routing quality). Added models are updated by hand under
+  **Update usage by hand**, copied from the provider's own usage page.
+- **Set alerts per model**: warning and critical levels (default 80% / 95%), minutes
+  before a reset (default 15), and the "use it before it resets" nudge for weekly limits
+  (default 40% left within 12 hours).
+- **Send a test notification** to check Windows shows them.
+
+Alerts arrive as Windows notifications from the companion, even with the dashboard
+closed, and name the model and whether it is the session or the weekly limit. Each fires
+once per window and re-arms after the reset. Click a notification to open the dashboard.
 
 ## What you will see
 
@@ -76,6 +92,6 @@ Before adding features, confirm real data flows on your PC:
 ```
 npm test
 ```
-Runs 30 end-to-end checks against a mock Codex and a sample Claude Code payload.
+Runs 43 end-to-end checks against a mock Codex and a sample Claude Code payload.
 
 See `CONTRACT.md` for the data contract and the rules that keep it in place.
